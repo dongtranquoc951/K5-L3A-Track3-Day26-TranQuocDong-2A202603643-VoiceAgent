@@ -26,6 +26,18 @@ def test_bot_module_imports():
         ({}, "OpenAISTTService", "OpenAILLMService", "OpenAIRealtimeTTSService"),
         (
             {
+                "LLM_PROVIDER": "xkiro",
+                "STT_PROVIDER": "whisper",
+                "TTS_PROVIDER": "xkiro",
+                "XKIRO_API_KEY": "test-xkiro-key",
+                "OPENAI_API_KEY": "",
+            },
+            "WhisperSTTService",
+            "OpenAILLMService",
+            "XKiroTTSService",
+        ),
+        (
+            {
                 "LLM_PROVIDER": "anthropic",
                 "ANTHROPIC_API_KEY": "sk-ant-test",
                 "STT_PROVIDER": "deepgram",
@@ -57,6 +69,23 @@ def test_openai_compatible_base_url(base_env):
     assert "localhost:11434" in str(llm._client.base_url)
 
 
+def test_xkiro_uses_its_own_key_and_endpoint(base_env):
+    cfg = load_config(
+        {
+            **base_env,
+            "LLM_PROVIDER": "xkiro",
+            "XKIRO_API_KEY": "test-xkiro-key",
+            "LLM_BASE_URL": "http://localhost:11434/v1",
+        }
+    )
+    cfg.validate()
+    llm = build_llm(cfg, "x")
+    assert llm._client.api_key == "test-xkiro-key"
+    assert str(llm._client.base_url) == "https://api.xkiro.com/v1/"
+    assert llm._settings.model == "qwen/qwen3.7-flash:free"
+    assert not llm.supports_developer_role
+
+
 def test_tool_registers_on_llm(base_env):
     from voice_agent.knowledge import KnowledgeBase
 
@@ -68,15 +97,22 @@ def test_tool_registers_on_llm(base_env):
     assert knowledge_tool_schema().name == SEARCH_KNOWLEDGE
 
 
-async def test_tool_handler_returns_result(base_env):
+@pytest.mark.parametrize(
+    ("provider", "query"),
+    [
+        ("openai", "câu hỏi"),
+        ("xkiro", "<value#79ba12c7>\ncâu hỏi"),
+    ],
+)
+async def test_tool_handler_returns_result(base_env, provider, query):
     from voice_agent.knowledge import KnowledgeBase
 
-    cfg = load_config(base_env)
+    cfg = load_config({**base_env, "LLM_PROVIDER": provider})
     kb = KnowledgeBase.from_file(cfg.knowledge_path)
     captured = {}
 
     class Params:
-        arguments = {"query": "câu hỏi"}
+        arguments = {"query": query}
 
         @staticmethod
         async def result_callback(result):
@@ -84,6 +120,7 @@ async def test_tool_handler_returns_result(base_env):
 
     await make_knowledge_handler(kb, cfg)(Params())
     assert captured["found"] is True
+    assert captured["query"] == "câu hỏi"
 
 
 def test_system_prompt_enforces_voice_and_grounding(base_env):

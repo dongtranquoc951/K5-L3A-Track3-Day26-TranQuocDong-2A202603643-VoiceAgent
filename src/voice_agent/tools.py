@@ -6,6 +6,7 @@ cho Pipecat (``knowledge_tool_schema`` + ``make_knowledge_handler``) chỉ là l
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from loguru import logger
@@ -14,6 +15,8 @@ from .config import AgentConfig
 from .knowledge import KnowledgeBase
 
 SEARCH_KNOWLEDGE = "search_knowledge"
+# Tiền tố định dạng xuất hiện trong một số tham số tool qua xKiro.
+_XKIRO_VALUE_PREFIX = re.compile(r"\A<value#[a-f0-9]{8}>\s*")
 
 
 def search_knowledge(kb: KnowledgeBase, cfg: AgentConfig, query: str) -> dict[str, Any]:
@@ -51,6 +54,8 @@ def knowledge_tool_schema():
 def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
+        if cfg.llm_provider == "xkiro":
+            query = _XKIRO_VALUE_PREFIX.sub("", query, count=1)
         result = search_knowledge(kb, cfg, query)
         logger.info(
             "tool={} query={!r} found={} top_score={}",

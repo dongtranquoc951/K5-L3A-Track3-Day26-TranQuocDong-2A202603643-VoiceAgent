@@ -12,12 +12,15 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("xkiro", "openai", "anthropic")
+STT_PROVIDERS = ("whisper", "openai", "deepgram")
+TTS_PROVIDERS = ("xkiro", "openai", "cartesia")
+
+XKIRO_BASE_URL = "https://api.xkiro.com/v1"
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
+    "xkiro": "XKIRO_API_KEY",
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
@@ -25,12 +28,15 @@ API_KEY_ENV = {
 }
 
 DEFAULT_MODELS = {
+    ("llm", "xkiro"): "qwen/qwen3.7-flash:free",
     ("llm", "openai"): "gpt-4.1-mini",
     ("llm", "anthropic"): "",  # để Pipecat chọn mặc định
+    ("stt", "whisper"): "base",
     ("stt", "openai"): "gpt-4o-transcribe",
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("tts", "xkiro"): "xkiro-voice",
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
@@ -59,6 +65,7 @@ class AgentConfig:
 
     stt_provider: str = "openai"
     stt_model: str = ""
+    stt_prompt: str = ""
 
     tts_provider: str = "openai"
     tts_model: str = ""
@@ -79,8 +86,13 @@ class AgentConfig:
         provider = getattr(self, f"{kind}_provider")
         return explicit or DEFAULT_MODELS.get((kind, provider), "")
 
+    @property
+    def llm_endpoint(self) -> str:
+        return XKIRO_BASE_URL if self.llm_provider == "xkiro" else self.llm_base_url
+
     def required_providers(self) -> set[str]:
-        return {self.llm_provider, self.stt_provider, self.tts_provider}
+        """Các provider cần API key cho cấu hình hiện tại."""
+        return {self.llm_provider, self.stt_provider, self.tts_provider} & API_KEY_ENV.keys()
 
     def api_key(self, provider: str) -> str:
         return self.api_keys.get(provider, "")
@@ -120,7 +132,7 @@ class AgentConfig:
             "agent": f"{self.agent_name} ({self.language})",
             "knowledge": str(self.knowledge_path),
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
-            + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
+            + (f" @ {self.llm_endpoint}" if self.llm_endpoint else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
             "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
@@ -150,6 +162,8 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
     knowledge = Path(get("KNOWLEDGE_PATH", "knowledge/faq.md"))
     if not knowledge.is_absolute():
         knowledge = PROJECT_ROOT / knowledge
+    tts_provider = get("TTS_PROVIDER", "openai").lower() or "openai"
+    default_tts_voice = "standard-female-vietnamese" if tts_provider == "xkiro" else "marin"
 
     cfg = AgentConfig(
         agent_name=get("AGENT_NAME", "Trợ lý Day 26"),
@@ -166,9 +180,10 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
-        tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
+        stt_prompt=get("STT_PROMPT"),
+        tts_provider=tts_provider,
         tts_model=get("TTS_MODEL"),
-        tts_voice=get("TTS_VOICE", "marin"),
+        tts_voice=get("TTS_VOICE", default_tts_voice),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),

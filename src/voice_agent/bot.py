@@ -91,7 +91,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         if cfg.greeting:
             context.add_message({"role": "assistant", "content": cfg.greeting})
             transcript.write("assistant", cfg.greeting, greeting=True)
-            await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])
+            await worker.queue_frames([TTSSpeakFrame(cfg.greeting, append_to_context=False)])
         else:
             context.add_message(
                 {"role": "developer", "content": "Hãy chào và giới thiệu bản thân trong một câu."}

@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-from .config import PROJECT_ROOT, ConfigError, load_config
+from .config import PROJECT_ROOT, XKIRO_BASE_URL, AgentConfig, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
 from .tools import search_knowledge
@@ -52,12 +52,14 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
-def ping_provider(cfg, provider: str) -> tuple[bool, str]:
-    """Gọi một API rẻ (liệt kê model) để xác nhận key dùng được. Không tốn token."""
+def ping_provider(cfg: AgentConfig, provider: str) -> tuple[bool, str]:
+    """Gọi API xác thực key mà không sinh token."""
     import httpx
 
     key = cfg.api_key(provider)
     requests = {
+        # Danh sách model của xKiro công khai. /usage yêu cầu key hợp lệ.
+        "xkiro": (f"{XKIRO_BASE_URL}/usage", {"Authorization": f"Bearer {key}"}),
         "openai": (
             (
                 cfg.llm_base_url.rstrip("/")
@@ -124,7 +126,17 @@ def cmd_run(args: argparse.Namespace) -> int:
     except ConfigError as exc:
         print(f"✗ {exc}\nSửa .env rồi chạy lại (kiểm tra bằng: voice-agent check).")
         return 1
-    cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
+    cmd = [
+        sys.executable,
+        "-m",
+        "voice_agent.bot",
+        "--transport",
+        "webrtc",
+        "--host",
+        args.host,
+        "--port",
+        str(args.port),
+    ]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
     return subprocess.call(cmd, env=os.environ.copy())
 

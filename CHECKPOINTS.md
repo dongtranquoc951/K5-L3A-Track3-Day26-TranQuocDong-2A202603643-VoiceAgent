@@ -14,8 +14,8 @@ Bài nâng cao trong [`docs/advanced/`](docs/advanced/README.md) là phần tu�
 
 ## CP1 — Cài đặt và chạy baseline (30 phút)
 
-- **Làm gì:** cài đặt theo [`README.md`](README.md) mục 1–2, điền API key vào `.env`, chạy agent
-  và hỏi 5 câu.
+- **Làm gì:** cài đặt theo [`README.md`](README.md) mục 1–2, điền key xKiro vào `.env`, chạy
+  agent và hỏi 5 câu. Provider giọng nói thay thế có thể cần key riêng.
 - **Sản phẩm:** agent trả lời được bằng giọng nói; ghi chú các vấn đề quan sát được.
 - **Cần hiểu:** một lượt hỏi đáp đi qua VAD → STT → LLM → tool → TTS thế nào.
 - **Tự kiểm tra:** `voice-agent check --online` báo key hợp lệ; `voice-agent run` rồi mở

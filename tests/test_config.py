@@ -25,6 +25,12 @@ def test_placeholder_key_counts_as_missing(base_env):
         load_config(env).validate()
 
 
+def test_xkiro_requires_its_own_key(base_env):
+    cfg = load_config({**base_env, "LLM_PROVIDER": "xkiro", "XKIRO_API_KEY": "replace_me"})
+    with pytest.raises(ConfigError, match="XKIRO_API_KEY"):
+        cfg.validate()
+
+
 @pytest.mark.parametrize(
     ("name", "value"),
     [

@@ -1,7 +1,7 @@
 # Vì sao chọn Pipecat
 
-Tiêu chí của lớp: học viên chạy được trong buổi học (≈ 15 phút), chỉ cần **một API key**,
-chỉnh tham số mà không sửa code, và vẫn đủ "thật" để học kiến trúc voice agent.
+Tiêu chí của lớp: học viên chạy được trong buổi học (≈ 15 phút), dùng ít API key, chỉnh tham số
+bằng `.env` và học được kiến trúc voice agent.
 
 | Lựa chọn | Chạy local nhanh | Số key tối thiểu | Tiếng Việt | Đổi provider | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
@@ -21,6 +21,10 @@ chỉnh tham số mà không sửa code, và vẫn đủ "thật" để học ki
 - **Function calling**: `llm.register_function(...)` + `ToolsSchema` trong `LLMContext`.
 
 Tài liệu: <https://docs.pipecat.ai> · Mã nguồn: <https://github.com/pipecat-ai/pipecat>
+
+Cấu hình mẫu của repo dùng xKiro cho LLM và TTS, cùng Whisper cục bộ cho STT. Có thể chọn
+OpenAI cho cả ba bước bằng cách đặt `LLM_PROVIDER`, `STT_PROVIDER`, `TTS_PROVIDER` thành
+`openai`, để trống các trường model và đặt `TTS_VOICE=marin`.
 
 ## Vì sao không dùng thẳng `pipecat init`
 

@@ -24,6 +24,18 @@ def _drop_empty(**kwargs: Any) -> dict[str, Any]:
 
 def build_stt(cfg: AgentConfig):
     model = cfg.model_for("stt")
+    if cfg.stt_provider == "whisper":
+        from pipecat.services.whisper.stt import WhisperSTTService
+
+        return WhisperSTTService(
+            device="cpu",
+            compute_type="int8",
+            settings=WhisperSTTService.Settings(
+                model=model,
+                language=_language(cfg.language),
+                initial_prompt=cfg.stt_prompt or None,
+            ),
+        )
     if cfg.stt_provider == "openai":
         from pipecat.services.openai.stt import OpenAISTTService
 
@@ -52,13 +64,17 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
         temperature=cfg.llm_temperature,
         max_tokens=cfg.llm_max_tokens,
     )
-    if cfg.llm_provider == "openai":
+    if cfg.llm_provider in {"xkiro", "openai"}:
         from pipecat.services.openai.llm import OpenAILLMService
 
-        return OpenAILLMService(
-            **_drop_empty(api_key=cfg.api_key("openai"), base_url=cfg.llm_base_url),
+        llm = OpenAILLMService(
+            **_drop_empty(api_key=cfg.api_key(cfg.llm_provider), base_url=cfg.llm_endpoint),
             settings=OpenAILLMService.Settings(**common),
         )
+        if cfg.llm_provider == "xkiro":
+            # Pipecat chuyển message developer sang user cho API tương thích.
+            llm.supports_developer_role = False
+        return llm
     if cfg.llm_provider == "anthropic":
         from pipecat.services.anthropic.llm import AnthropicLLMService
 
@@ -71,6 +87,15 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
 
 def build_tts(cfg: AgentConfig):
     model = cfg.model_for("tts")
+    if cfg.tts_provider == "xkiro":
+        from .xkiro_tts import XKiroTTSService
+
+        return XKiroTTSService(
+            api_key=cfg.api_key("xkiro"),
+            model=model,
+            voice=cfg.tts_voice,
+            speed=cfg.tts_speed,
+        )
     if cfg.tts_provider == "openai":
         from pipecat.services.openai.tts import OpenAIRealtimeTTSService
 

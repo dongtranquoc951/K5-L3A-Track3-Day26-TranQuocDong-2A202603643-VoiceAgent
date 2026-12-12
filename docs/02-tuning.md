@@ -47,7 +47,7 @@ quadrantChart
 | Tham số | Tác động | Gợi ý thử |
 | --- | --- | --- |
 | `VAD_STOP_SECS` | Im lặng bao lâu thì Pipecat bắt đầu kiểm tra "người dùng đã nói xong chưa" (mô hình smart-turn quyết định cuối cùng; nếu cho là chưa xong, bot chờ thêm). Nhỏ: nhanh, dễ cắt lời. Lớn: chậm, tự nhiên hơn khi ngập ngừng. Mặc định 0.2 là giá trị Pipecat khuyến nghị; giá trị khác gây cảnh báo `differs from the recommended default` trong log (không phải lỗi) | 0.2 / 0.6 / 1.0 |
-| `LLM_MODEL` | Model nhỏ ra token đầu nhanh hơn | `gpt-4.1-mini` vs `gpt-4.1` |
+| `LLM_MODEL` | Model nhỏ thường ra token đầu nhanh hơn | Với xKiro, so sánh `qwen/qwen3.7-flash:free` và `qwen/qwen3.7-plus:free` |
 | `LLM_MAX_TOKENS` | Câu trả lời dài → nói lâu, tốn tiền | 150 / 300 |
 | `KB_TOP_K` | Nhiều kết quả → prompt dài hơn, chậm hơn một chút | 1 / 3 |
 | `STT_PROVIDER=deepgram` | STT streaming, thường nhanh hơn | cần `DEEPGRAM_API_KEY` |
@@ -84,10 +84,18 @@ Kiểm tra nhanh một câu: `voice-agent ask "câu hỏi"` → xem điểm củ
 
 | Muốn | Đặt trong `.env` |
 | --- | --- |
+| xKiro làm LLM | `LLM_PROVIDER=xkiro`, `LLM_MODEL=qwen/qwen3.7-flash:free`, `XKIRO_API_KEY=...` |
+| Whisper STT cục bộ | `STT_PROVIDER=whisper`, `STT_MODEL=base`. Phiên đầu tải trọng số. Dùng `STT_PROMPT` để gợi ý từ vựng. |
+| xKiro làm TTS | `TTS_PROVIDER=xkiro`, `TTS_MODEL=xkiro-voice`, `TTS_VOICE=standard-female-vietnamese`, `XKIRO_API_KEY=...` |
+| OpenAI cho giọng nói | `STT_PROVIDER=openai`, `TTS_PROVIDER=openai`, để trống `STT_MODEL`, `TTS_MODEL`, đặt `TTS_VOICE=marin` và điền `OPENAI_API_KEY`. |
 | Anthropic làm LLM | `LLM_PROVIDER=anthropic`, `LLM_MODEL=` (để trống), `ANTHROPIC_API_KEY=...` |
-| Endpoint tương thích OpenAI (Groq, OpenRouter, Ollama local) | `LLM_BASE_URL=...`, `LLM_MODEL=...`, `OPENAI_API_KEY=<key của endpoint đó>` |
+| Endpoint tương thích OpenAI (Groq, OpenRouter, Ollama local) | `LLM_PROVIDER=openai`, `LLM_BASE_URL=...`, `LLM_MODEL=...`, `OPENAI_API_KEY=<key của endpoint đó>`. Chọn Deepgram/Cartesia cho STT/TTS để dùng key giọng nói riêng. |
 | Deepgram STT | `STT_PROVIDER=deepgram`, `STT_MODEL=nova-3`, `DEEPGRAM_API_KEY=...` |
-| Cartesia TTS | `TTS_PROVIDER=cartesia`, `TTS_VOICE=<voice id UUID>`, `CARTESIA_API_KEY=...` |
+| Cartesia TTS | `TTS_PROVIDER=cartesia`, `TTS_MODEL=` (để trống), `TTS_VOICE=<voice id UUID>`, `CARTESIA_API_KEY=...` |
+
+Với xKiro, `voice-agent check --online` xác thực key qua
+[`GET /v1/usage`](https://docs.xkiro.com/api/usage/). Chạy `voice-agent run` và hỏi qua micro để
+kiểm tra model có gọi `search_knowledge` và trả lời được bằng giọng nói.
 
 Lưu ý: endpoint tương thích OpenAI phải hỗ trợ **function calling**, nếu không agent sẽ
 không gọi được `search_knowledge`. Kiểm tra từng provider có hỗ trợ tiếng Việt trước khi chọn.

@@ -1,34 +1,81 @@
-# Knowledge base mẫu — Voice Agent cơ bản
+# Môi trường Python trên Windows PowerShell
 
-Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời mà agent được phép dùng.
-Học viên thay file này bằng tài liệu của domain mình chọn (tối thiểu 15 mục).
+FAQ dành cho người mới dùng `venv` và `pip` trên Windows. Các lệnh được viết cho PowerShell.
 
-## Voice agent là gì?
-Voice agent là hệ thống trò chuyện bằng giọng nói: nghe người dùng nói, hiểu ý định, có thể gọi công cụ để lấy thông tin, rồi trả lời lại bằng giọng nói theo thời gian thực.
+Nguồn chính thức
 
-## Pipeline cascade STT LLM TTS hoạt động như thế nào?
-Pipeline cascade gồm ba bước nối tiếp. Speech-to-Text chuyển giọng nói thành văn bản, mô hình ngôn ngữ LLM đọc văn bản và tạo câu trả lời, sau đó Text-to-Speech đọc câu trả lời thành giọng nói. Ưu điểm là dễ thay từng thành phần và dễ debug.
+- [Python venv](https://docs.python.org/3/library/venv.html) và [Python trên Windows](https://docs.python.org/3/using/windows.html).
+- [Python Packaging User Guide](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/) và [pip User Guide](https://pip.pypa.io/en/stable/user_guide/).
+- [Cài dự án local](https://pip.pypa.io/en/stable/topics/local-project-installs/), [pip freeze](https://pip.pypa.io/en/stable/cli/pip_freeze/), [pip check](https://pip.pypa.io/en/stable/cli/pip_check/) và [ensurepip](https://docs.python.org/3/library/ensurepip.html).
 
-## Speech-to-Text STT là gì?
-Speech-to-Text, hay nhận dạng giọng nói, là mô hình chuyển âm thanh thành văn bản. Ví dụ Whisper, GPT-4o Transcribe hoặc Deepgram Nova. Chất lượng STT ảnh hưởng trực tiếp tới việc agent hiểu đúng câu hỏi.
+## Môi trường ảo cách ly thư viện giữa các dự án thế nào?
 
-## Text-to-Speech TTS là gì?
-Text-to-Speech là mô hình tổng hợp giọng nói từ văn bản. Có thể chỉnh giọng đọc, tốc độ và phong cách. TTS dạng streaming giúp phát âm thanh ngay khi có câu đầu tiên, giảm thời gian chờ.
+Mỗi venv có thư mục cài gói riêng. Tạo một venv cho mỗi dự án để hai dự án có thể dùng các phiên bản thư viện khác nhau.
 
-## VAD phát hiện giọng nói là gì?
-VAD, viết tắt của Voice Activity Detection, xác định lúc nào người dùng đang nói và lúc nào im lặng. Dự án này dùng Silero VAD. Tham số stop secs quyết định im lặng bao lâu thì coi là người dùng đã nói xong.
+## Tạo thư mục môi trường ảo .venv
 
-## Độ trễ latency trong voice agent là gì?
-Độ trễ là khoảng thời gian từ lúc người dùng ngừng nói đến lúc nghe được âm thanh đầu tiên của bot. Hội thoại tự nhiên cần độ trễ dưới khoảng một giây. Độ trễ gồm thời gian chờ VAD, STT, thời gian ra token đầu tiên của LLM và thời gian ra âm thanh đầu tiên của TTS.
+Mở PowerShell tại thư mục dự án rồi chạy `python -m venv .venv`. Lệnh dùng Python đang được terminal chọn và tạo Python dành cho dự án tại `.venv\Scripts\python.exe`.
 
-## Làm sao để giảm độ trễ?
-Có thể giảm stop secs của VAD, chọn model LLM nhỏ và nhanh, giới hạn số token trả lời, dùng TTS streaming và đặt server gần người dùng. Đổi lại, stop secs quá nhỏ sẽ dễ cắt ngang khi người dùng ngập ngừng.
+## Chọn phiên bản Python để tạo venv
 
-## Barge-in hay ngắt lời là gì?
-Barge-in là khả năng người dùng nói chen ngang khi bot đang nói. Khi phát hiện người dùng nói, bot dừng phát âm thanh và lắng nghe câu mới. Trong dự án này bật tắt bằng biến ALLOW INTERRUPTIONS.
+Dùng đường dẫn đến đúng Python đã cài. Ví dụ, chạy `& "C:\Python312\python.exe" -m venv .venv` nếu đó là vị trí Python 3.12 trên máy.
 
-## Function calling giúp gì cho voice agent?
-Function calling cho phép LLM gọi công cụ như tra cứu tài liệu, kiểm tra đơn hàng hay đặt lịch. Nhờ vậy câu trả lời dựa trên dữ liệu thật thay vì mô hình tự đoán, giảm hiện tượng bịa thông tin.
+## Kích hoạt venv trong PowerShell
 
-## Pipecat là gì?
-Pipecat là framework mã nguồn mở bằng Python để xây dựng voice agent thời gian thực. Pipecat ghép các thành phần như transport, STT, LLM, TTS thành một pipeline và hỗ trợ nhiều nhà cung cấp dịch vụ khác nhau.
+Từ thư mục dự án, chạy `.\.venv\Scripts\Activate.ps1`. PowerShell sẽ ưu tiên thư mục Scripts của venv trong cửa sổ hiện tại.
+
+## Thoát môi trường ảo và khôi phục PATH
+
+Gõ `deactivate` trong cửa sổ đã kích hoạt. Lệnh khôi phục thiết lập PATH của cửa sổ đó.
+
+## Dùng Python của venv khi PowerShell chặn Activate.ps1
+
+Gọi trực tiếp `.\.venv\Scripts\python.exe`, ví dụ `.\.venv\Scripts\python.exe -m pip list`. Cách này dùng đúng venv mà không cần chạy script kích hoạt.
+
+## Xem đường dẫn Python đang chạy
+
+Chạy `python -c "import sys; print(sys.executable)"`. Nếu đang dùng venv của dự án, đường dẫn sẽ trỏ vào thư mục Scripts của venv đó.
+
+## Kiểm tra đang ở trong venv bằng sys.prefix
+
+Chạy `python -c "import sys; print(sys.prefix != sys.base_prefix)"`. Kết quả True cho biết trình thông dịch đang chạy trong môi trường ảo.
+
+## Gọi pip đúng trình thông dịch Python
+
+Dùng `python -m pip` để gọi pip bằng đúng Python mà lệnh `python` đang trỏ tới. Chạy `python -m pip --version` để xem phiên bản pip và đường dẫn cài đặt của nó.
+
+## Liệt kê mọi gói cùng phiên bản
+
+Chạy `python -m pip list` để xem bảng gói đang cài và phiên bản trong môi trường đang dùng.
+
+## Xem vị trí cài và thông tin của một gói
+
+Chạy `python -m pip show requests` để xem thông tin của Requests. Trường Location cho biết thư mục cài gói.
+
+## Cài các phụ thuộc từ requirements.txt
+
+Khi đã chọn Python của dự án, chạy `python -m pip install -r requirements.txt`. Pip đọc danh sách yêu cầu trong tệp và cài các gói tương ứng.
+
+## Xuất phiên bản gói ra tệp bằng pip freeze
+
+Chạy `python -m pip freeze > requirements.txt` để ghi các gói đã cài theo định dạng requirements. Chạy trong đúng venv và dùng tên tệp khác nếu cần giữ tệp requirements đang có.
+
+## Cài dự án local ở chế độ editable
+
+Tại thư mục có cấu hình build của dự án, chạy `python -m pip install -e .`. Thay đổi mã Python thường có hiệu lực ngay, còn thay đổi metadata hoặc lệnh entry point có thể cần cài lại.
+
+## Kiểm tra phụ thuộc bị thiếu hoặc xung đột phiên bản
+
+Chạy `python -m pip check` để rà các yêu cầu phụ thuộc của gói đã cài. Nếu có lỗi, pip sẽ in gói thiếu hoặc phiên bản đang không tương thích.
+
+## Gỡ một gói đã cài khỏi môi trường
+
+Chạy `python -m pip uninstall requests` để gỡ gói Requests khỏi Python đang chọn. Đọc danh sách và xác nhận khi pip hỏi.
+
+## Chuyển dự án sang máy khác và tạo lại venv
+
+Chuyển mã nguồn cùng tệp khai báo phụ thuộc, chẳng hạn requirements.txt. Tạo venv mới ở máy đích rồi cài lại các gói vì venv cũ có thể chứa đường dẫn tuyệt đối của máy nguồn.
+
+## Khôi phục pip khi Python báo No module named pip
+
+Dùng đúng Python cần sửa rồi chạy `python -m ensurepip` nếu bản Python có module này. Lệnh cài pip từ thành phần đi kèm Python và không cần tải qua mạng.

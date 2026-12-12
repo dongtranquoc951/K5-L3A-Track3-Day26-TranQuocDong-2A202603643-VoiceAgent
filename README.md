@@ -2,6 +2,10 @@
 
 Track 3A / 3B · Voice model & agent
 
+Bài làm hỏi đáp bằng tiếng Việt về môi trường ảo Python và pip trên Windows PowerShell.
+Kho kiến thức và bộ câu hỏi nằm tại [`knowledge/faq.md`](knowledge/faq.md) và
+[`eval/questions.json`](eval/questions.json).
+
 | | |
 | --- | --- |
 | Hình thức | **Cá nhân** hoặc **nhóm 2–3 người** |
@@ -75,7 +79,9 @@ sequenceDiagram
 
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14 và trình duyệt Chrome/Edge có micro. Cấu hình mẫu dùng một key
+**xKiro** cho LLM và tổng hợp giọng nói, cùng **Whisper base cục bộ** để nhận dạng tiếng Việt.
+Khởi động phiên đầu tiên cần kết nối mạng để tải trọng số Whisper.
 
 macOS / Linux (bash):
 
@@ -93,7 +99,7 @@ Windows (PowerShell):
 ```powershell
 git clone https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-Voice-Agent.git
 cd K5-L3-Track3-Day26-Voice-Agent
-py -3 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
@@ -101,7 +107,8 @@ Copy-Item .env.example .env
 
 Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Process RemoteSigned` rồi kích hoạt lại.
 
-Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
+Mở `.env` và điền `XKIRO_API_KEY`. Nếu đã có `.env` từ bản trước, áp dụng cấu hình trong
+[`.env.example`](.env.example) và giữ key đã điền.
 
 Kiểm tra:
 
@@ -116,8 +123,11 @@ voice-agent check --online    # validate .env + gọi thử API xác nhận key 
 voice-agent run
 ```
 
-Mở <http://localhost:7860/client>, bấm **Connect**, cho phép micro và nói thử:
-*"Voice agent là gì?"*, *"Làm sao để giảm độ trễ?"*, *"Giá vàng hôm nay bao nhiêu?"*.
+Mở <http://localhost:7860/client>, bấm **Connect**, cho phép micro và hỏi *"Mở PowerShell
+mới xong thì chạy lệnh gì để kích hoạt venv?"*. Thử thêm *"Giá vàng hôm nay bao nhiêu?"*
+để kiểm tra từ chối câu ngoài phạm vi.
+
+Nếu trạng thái mới là **Initialized**, bấm **Connect** thêm một lần để mở phiên.
 
 Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Log terminal in
 `TTFB` của STT/LLM/TTS — dùng để điền bảng latency.
@@ -125,7 +135,7 @@ Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Lo
 Lệnh offline hữu ích (không cần mic, không gọi API):
 
 ```bash
-voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
+voice-agent ask "kích hoạt venv trong PowerShell bằng lệnh gì"  # xem tài liệu truy xuất
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
 ```
 
@@ -135,9 +145,9 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| LLM | `LLM_PROVIDER` (`xkiro`/`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng khi `LLM_PROVIDER=openai` để trỏ tới endpoint tương thích (Groq, OpenRouter, Ollama…) |
+| STT | `STT_PROVIDER` (`whisper`/`openai`/`deepgram`), `STT_MODEL`, `STT_PROMPT` | Nhận dạng giọng nói. `STT_PROMPT` dùng với Whisper. |
+| TTS | `TTS_PROVIDER` (`xkiro`/`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc. `TTS_INSTRUCTIONS` dùng với OpenAI. |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).
@@ -241,7 +251,7 @@ và các lỗi bị trừ điểm: [`RUBRIC.md`](RUBRIC.md).
 
 | Triệu chứng | Cách xử lý |
 | --- | --- |
-| `voice-agent check --online` báo thiếu key / bị từ chối | Sửa `.env`, không để `sk-replace_me`; kiểm tra key còn credit |
+| `voice-agent check --online` báo thiếu key / bị từ chối | Điền key thật trong `.env` cho provider báo lỗi và kiểm tra hạn mức của tài khoản |
 | Trang mở được nhưng không nghe thấy gì | Cho phép micro; dùng `localhost` (không dùng IP) vì WebRTC cần secure context |
 | Bot cắt lời khi bạn ngập ngừng | Tăng `VAD_STOP_SECS` dần từ mặc định 0.2 (thử 0.6–1.0) |
 | Bot tự ngắt vì nghe tiếng loa của chính nó | Dùng tai nghe, hoặc `ALLOW_INTERRUPTIONS=false` |

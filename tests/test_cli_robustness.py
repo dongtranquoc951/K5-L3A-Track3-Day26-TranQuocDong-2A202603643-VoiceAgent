@@ -6,7 +6,12 @@ import os
 import subprocess
 import sys
 
+import httpx
+import pytest
+
+from voice_agent import cli
 from voice_agent.cli import count_todos
+from voice_agent.config import load_config
 
 from .conftest import ROOT
 
@@ -40,3 +45,23 @@ def test_cli_output_survives_non_utf8_console(tmp_path):
     )
     assert b"UnicodeEncodeError" not in proc.stderr, proc.stderr.decode("utf-8", "replace")
     assert proc.returncode == 0
+
+
+@pytest.mark.parametrize(("xkiro_status", "exit_code"), [(200, 0), (401, 1)])
+def test_online_check_authenticates_xkiro_and_openai_separately(
+    base_env, monkeypatch, xkiro_status, exit_code
+):
+    cfg = load_config({**base_env, "LLM_PROVIDER": "xkiro", "XKIRO_API_KEY": "test-xkiro-key"})
+    monkeypatch.setattr(cli, "load_config", lambda: cfg)
+    requests = {}
+
+    def get(url, *, headers, timeout):
+        requests[url] = headers["Authorization"]
+        return httpx.Response(xkiro_status if url.endswith("/usage") else 200)
+
+    monkeypatch.setattr(httpx, "get", get)
+    assert cli.main(["check", "--online"]) == exit_code
+    assert requests == {
+        "https://api.openai.com/v1/models": f"Bearer {base_env['OPENAI_API_KEY']}",
+        "https://api.xkiro.com/v1/usage": "Bearer test-xkiro-key",
+    }
